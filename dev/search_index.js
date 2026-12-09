@@ -1,3 +1,3 @@
 var documenterSearchIndex = {"docs":
-[{"location":"#GroupTools.jl","page":"Home","title":"GroupTools.jl","text":"","category":"section"},{"location":"","page":"Home","title":"Home","text":"Welcome to GroupTools.jl.","category":"page"}]
+[{"category":"section","location":"#GroupTools.jl","page":"Home","text":"Welcome to GroupTools.jl.","title":"GroupTools.jl"}]
 }
