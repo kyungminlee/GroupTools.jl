@@ -9,8 +9,8 @@
 [docs-dev-img]: https://img.shields.io/badge/docs-dev-blue.svg
 [docs-dev-url]: http://kyungminlee.org/GroupTools.jl/dev
 
-[githubaction-img]: https://github.com/kyungminlee/GroupTools.jl/workflows/Build/badge.svg
-[githubaction-url]: https://github.com/kyungminlee/GroupTools.jl/actions?query=workflow%3ABuild
+[githubaction-img]: https://github.com/kyungminlee/GroupTools.jl/actions/workflows/CI.yml/badge.svg?branch=main
+[githubaction-url]: https://github.com/kyungminlee/GroupTools.jl/actions/workflows/CI.yml
 
 [codecov-main-img]: https://codecov.io/gh/kyungminlee/GroupTools.jl/branch/main/graph/badge.svg?token=9fAZfyfZSc
 [codecov-dev-img]: https://codecov.io/gh/kyungminlee/GroupTools.jl/branch/dev/graph/badge.svg?token=9fAZfyfZSc
