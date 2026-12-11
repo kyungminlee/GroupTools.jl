@@ -5,7 +5,7 @@ export isidentity
     ProductOperation{Ops}
 
 product of symmetry operations.
-math```
+```math
   g = g_1 * g_2 * \\ldots
 ```
 """

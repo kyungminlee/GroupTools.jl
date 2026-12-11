@@ -1,6 +1,18 @@
 export GroupElement
 export symmetryelements
 
+"""
+    GroupElement{P<:Function, I<:Function}
+
+Element of a finite group, as an object which can be multiplied and inverted.
+
+    GroupElement(value::Integer, product, inverse)
+
+# Fields
+- `value::Int`: index of the element in the group
+- `product::P`: function `(i, j) -> k` for the product of the group
+- `inverse::I`: function `i -> j` for the inverse of the group
+"""
 struct GroupElement{P<:Function, I<:Function}
     value::Int
     product::P
@@ -14,6 +26,11 @@ struct GroupElement{P<:Function, I<:Function}
     end
 end
 
+"""
+    symmetryelements(group::FiniteGroup)
+
+Return the vector of all elements of `group` as [`GroupElement`](@ref)s.
+"""
 function symmetryelements(group::FiniteGroup)
     p = group_product(group)
     i = group_inverse(group)
@@ -32,9 +49,11 @@ Base.:(==)(lhs::GroupElement{P, I}, rhs::GroupElement{P, I}) where {P, I} = lhs.
 Base.inv(lhs::GroupElement{P, I}) where {P, I} = GroupElement{P, I}(lhs.inverse(lhs.value), lhs.product, lhs.inverse)
 
 """
-    finitegroupsymmetry
+    finitegroupsymmetry(multiplicationtable::AbstractMatrix{<:Integer})
+    finitegroupsymmetry(group::FiniteGroup)
 
-Group multiplication table as a symmetry.
+Return a [`GenericSymmetry`](@ref) whose elements are the [`GroupElement`](@ref)s of the
+finite group, given either as a `FiniteGroup` or as its multiplication table.
 """
 function finitegroupsymmetry(multiplicationtable::AbstractMatrix{<:Integer})
     return finitegroupsymmetry(FiniteGroup(multiplicationtable))

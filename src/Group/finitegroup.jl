@@ -4,6 +4,7 @@ export group_order
 export period_length
 export group_product
 export group_inverse
+export conjugacy_class
 
 export generate_subgroup
 export issubgroup
@@ -357,7 +358,7 @@ end
 Check whether the given subset is a subgroup of `group`.
 """
 function issubgroup(group::FiniteGroup, subset::AbstractSet{<:Integer})
-    @warn "deprecated issubgroup(group, subset). Use issubgroup(subset, group) instead."
+    Base.depwarn("issubgroup(group, subset) is deprecated. Use issubgroup(subset, group) instead.", :issubgroup)
     return all(group_product(group, x, y) in subset for x in subset for y in subset)
 end
 # COV_EXCL_STOP
@@ -386,7 +387,7 @@ issubgroup(subset::AbstractVector{<:Integer}, group::FiniteGroup) = issubgroup(S
 Check whether the given subset is a normal subgroup of `group`.
 """
 function isnormalsubgroup(group::FiniteGroup, subset::AbstractSet{<:Integer})
-    @warn "deprecated isnormalsubgroup(group, subset). Use isnormalsubgroup(subset, group) instead."
+    Base.depwarn("isnormalsubgroup(group, subset) is deprecated. Use isnormalsubgroup(subset, group) instead.", :isnormalsubgroup)
     issubgroup(subset, group) || return false
     ∘ = group_product(group)
     ginv = group_inverse(group)
@@ -408,7 +409,6 @@ function isnormalsubgroup(subset::AbstractSet{<:Integer}, group::FiniteGroup)
 end
 
 isnormalsubgroup(subset::AbstractVector{<:Integer}, group::FiniteGroup) = isnormalsubgroup(Set(subset), group)
-
 
 
 """
@@ -551,9 +551,15 @@ end
 
 
 """
-    generate_multiplication_table(elements, product=(*))
+    generate_multiplication_table(elements; product=(*), normalize=identity)
 
 Generate a multiplication table from elements with product.
+
+# Arguments
+- `elements`: vector of distinct elements, closed under `product`
+- `product`: binary function for the product of two elements
+- `normalize`: function applied to each element and to each product before lookup, so that
+  equal elements with different representations are identified
 """
 function generate_multiplication_table(
     elements::AbstractVector{ElementType};
@@ -584,7 +590,7 @@ function ishomomorphic(
     product::Function=Base.:(*),
     equal::Function=Base.:(==)
 )
-    @warn "deprecated signature of ishomomorphic. Use ishomomorphic(representation, group) instead."
+    Base.depwarn("ishomomorphic(group, representation) is deprecated. Use ishomomorphic(representation, group) instead.", :ishomomorphic)
     ord_group = group_order(group)
     if length(representation) != ord_group
         return false
@@ -601,6 +607,12 @@ function ishomomorphic(
 end
 # COV_EXCL_STOP
 
+"""
+    ishomomorphic(representation, group; product=(*), equal=(==))
+
+Check whether `representation` is homomorphic to `group` under `product` and `equal`,
+order preserved.
+"""
 function ishomomorphic(
     representation::AbstractVector,
     group::FiniteGroup;
@@ -621,62 +633,8 @@ function ishomomorphic(
 end
 
 
-# function generate_group_elements_generating_order(
-#     generators::E...;
-#     product::Function=(*),
-#     max_order::Integer=4096
-# ) where E
-#     change = true
-#     element_set = Set{E}([generators...])
-#     while change
-#         change = false
-#         for g1 in generators, g2 in element_set
-#             g3 = g1 * g2
-#             if !(g3 in element_set)
-#                 change = true
-#                 push!(element_set, g3)
-#             end
-#             length(element_set) > 4096 && throw(OverflowError("number of elements larger than max_order $max_order"))
-#         end
-#     end
-#     element_list = collect(element_set)
-#     # reorder elements
-#     # 1. find identity
-#     identity_index = 0
-#     n = length(element_list)
-#     mtab = generate_multiplication_table(element_list)
-#     @show mtab
-#     for i in 1:n
-#         if mtab[i,:] == 1:n && mtab[:,i] == 1:n
-#             identity_index = i
-#             break
-#         end
-#     end
-#     identity_index == 0 && throw(ArgumentError("identity element not found"))
-#     # 2. and then generators
-#     generator_indices = Int[]
-#     for g in generators
-#         i = findfirst(x -> x == g, element_list)
-#         @assert !isnothing(i)
-#         push!(generator_indices, i)
-#     end
-#     # 3. and then the rest
-#     included = falses(n)
-#     included[identity_index] = true
-#     included[generator_indices] .= true
-#     ordered_element_list = [element_list[identity_index], element_list[generator_indices]...]
-#     sizehint!(ordered_element_list, n)
-#     for i in 1:n
-#         included[i] && continue
-#         push!(ordered_element_list, element_list[i])
-#     end
-#     @assert length(ordered_element_list) == n
-#     return ordered_element_list
-# end
-
-
 """
-    generate_group_elements(g1[, g2, ...]; product=(*), max_order=4096)
+    generate_group_elements(generators; product=(*), max_order=4096)
 
 Generate a list of group elements, ordered by their order (period length).
 The identity element in the first spot.
@@ -731,60 +689,3 @@ function generate_group_elements(
     idx = sortperm(priority_list)
     return element_list[idx]
 end
-
-
-# function group_isomorphism_naive(group1::FiniteGroup, group2::FiniteGroup)
-#     group_order(group1) != group_order(group2) && return nothing
-#     sort(group1.period_lengths) != sort(group2.period_lengths) && return nothing
-#
-#     ord_group = group_order(group1)
-#     element_groups1 = Dict{Tuple{Int, Int}, Vector{Int}}() # group by period lengths and conjugacy class size
-#     element_groups2 = Dict{Tuple{Int, Int}, Vector{Int}}() # group by period lengths
-#
-#     for i in 1:group_order(group1)
-#         pl = group1.period_lengths[i]
-#         cc = length(group1.conjugacy_classes[conjugacy_class(group1, i)])
-#         if !haskey(element_groups1, (pl, cc))
-#             element_groups1[(pl, cc)] = Int[]
-#         end
-#         push!(element_groups1[(pl, cc)], i)
-#     end
-#
-#     for i in 1:group_order(group2)
-#         pl = group2.period_lengths[i]
-#         cc = length(group2.conjugacy_classes[conjugacy_class(group2, i)])
-#         if !haskey(element_groups2, (pl, cc))
-#             element_groups2[(pl, cc)] = Int[]
-#         end
-#         push!(element_groups2[(pl, cc)], i)
-#     end
-#
-#     #q = sort([(pl, i) for (pl, els) in element_groups1 for i in els], rev=true)
-#     plccs = sort(collect(keys(element_groups1)))
-#     mapping = zeros(Int, ord_group)
-#     for perm_set in Iterators.product([
-#             permutations(1:length(element_groups1[plcc]), length(element_groups1[plcc]))
-#             for plcc in plccs
-#         ]...)
-#         #@assert length(pls) == length(perm_set)
-#         for (ipl, (plcc, perm)) in enumerate(zip(plccs, perm_set))
-#             elg1, elg2 = element_groups1[plcc], element_groups2[plcc]
-#             for j in 1:length(perm)
-#                 mapping[ element_groups1[plcc][j] ] = element_groups2[plcc][ perm[j] ]
-#             end
-#         end
-#         #mtab1p = zeros(Int, (ord_group, ord_group))
-#         isiso = true
-#         for i in 1:ord_group, j in 1:ord_group
-#             #mtab1p[mapping[i], mapping[j]] = mapping[group1.multiplication_table[i, j]]
-#             if group2.multiplication_table[mapping[i], mapping[j]] != mapping[group1.multiplication_table[i, j]]
-#                 isiso = false
-#                 break
-#             end
-#         end
-#         isiso && return mapping
-#         #!isiso && continue
-#         #mtab1p == group2.multiplication_table && return mapping
-#     end
-#     return nothing
-# end

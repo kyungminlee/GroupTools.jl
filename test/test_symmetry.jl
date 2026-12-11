@@ -285,6 +285,7 @@ end # @testset "DirectProductSymmetry"
 
             @testset "iterator" begin
                 @test Base.IteratorSize(symp) == Base.HasShape{2}()
+                @test Base.IteratorSize(typeof(symp)) == Base.HasShape{2}()
                 @test size(symp) == (4,2)
                 @test length(symp) == 8
                 @test firstindex(symp) == 1

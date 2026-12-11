@@ -15,3 +15,12 @@
 [codecov-main-img]: https://codecov.io/gh/kyungminlee/GroupTools.jl/branch/main/graph/badge.svg?token=9fAZfyfZSc
 [codecov-dev-img]: https://codecov.io/gh/kyungminlee/GroupTools.jl/branch/dev/graph/badge.svg?token=9fAZfyfZSc
 [codecov-url]: https://codecov.io/gh/kyungminlee/GroupTools.jl
+
+## Installation
+
+The package is registered in [KyungminLeeRegistry](https://github.com/kyungminlee/KyungminLeeRegistry.jl).
+
+```julia-repl
+pkg> registry add https://github.com/kyungminlee/KyungminLeeRegistry.jl.git
+pkg> add GroupTools
+```

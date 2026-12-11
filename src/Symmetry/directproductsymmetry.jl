@@ -2,6 +2,19 @@ export DirectProductSymmetry
 export elements
 export ×ˢ, directproduct
 
+"""
+    DirectProductSymmetry{E, S}
+
+Direct product of symmetries. Its elements are [`DirectProductOperation`](@ref)s of the
+elements of the component symmetries, and its shape is the tuple of their lengths.
+
+    DirectProductSymmetry(symmetries::AbstractSymmetry...)
+
+Construct the direct product of `symmetries`.
+
+# Fields
+- `symmetries::S`: tuple of the component symmetries
+"""
 struct DirectProductSymmetry{E<:DirectProductOperation, S<:Tuple{Vararg{AbstractSymmetry}}}<:AbstractSymmetry{E}
     symmetries::S
     function DirectProductSymmetry(sym::AbstractSymmetry...)
@@ -12,7 +25,7 @@ struct DirectProductSymmetry{E<:DirectProductOperation, S<:Tuple{Vararg{Abstract
 end
 
 ×ˢ(sym::AbstractSymmetry...) = DirectProductSymmetry(sym...)
-directproduct(sym::AbstractSymmetry...) = DirectProductSymmetry(sym...)
+directproduct(sym::AbstractSymmetry, rest::AbstractSymmetry...) = DirectProductSymmetry(sym, rest...)
 
 Base.eltype(::Type{DirectProductSymmetry{E, S}}) where {E, S} = E
 Base.valtype(::Type{DirectProductSymmetry{E, S}}) where {E, S} = E

@@ -12,7 +12,6 @@ function _default_normalize(::Type{T}) where {T<:AbstractFloat}
         y = round(x; digits=d, base=2)
         return iszero(y) ? zero(T) : y
     end
-    # normalize(x::AbstractArray{T}) = normalize.(x)
     return normalize
 end
 
@@ -24,16 +23,26 @@ function _default_normalize(::Type{Complex{T}}) where {T<:AbstractFloat}
         iy = iszero(imag(y)) ? zero(T) : imag(y)
         return Complex{T}(ry, iy)
     end
-    # normalize(x::AbstractArray{ComplexF64}) = normalize.(x)
     return normalize
 end
 
 function _default_normalize(::Type{T}) where {T<:Union{<:Integer, <:Rational, <:Complex{<:Integer}, <:Complex{<:Rational}}}
     normalize(x::T) = x
-    # normalize(x::AbstractArray{T}) = x
     return normalize
 end
 
+"""
+    matrixsymmetry(elements::AbstractVector{<:MatrixOperation}; normalize)
+    matrixsymmetry(matrices::AbstractVector{<:AbstractMatrix}; normalize)
+
+Return a [`GenericSymmetry`](@ref) whose elements are the [`MatrixOperation`](@ref)s of the
+given matrices. The matrices must be distinct and closed under multiplication.
+
+# Arguments
+- `normalize`: function applied to every matrix entry before the matrices are compared.
+  The default is the identity for integer and rational entries (real or complex), and
+  rounding to half of the significant bits for floating-point entries.
+"""
 function matrixsymmetry(
     elements::AbstractVector{MatrixOperation{D, S}};
     normalize::Function=_default_normalize(S)

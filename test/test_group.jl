@@ -473,4 +473,22 @@ using LinearAlgebra
             end
         end
     end
+
+    @testset "directproduct" begin
+        z2 = FiniteGroup([1 2; 2 1])
+        z3 = FiniteGroup([1 2 3; 2 3 1; 3 1 2])
+        @test directproduct(z2) == z2
+        group = directproduct(z2, z3)
+        @test group_order(group) == 6
+        @test isabelian(group)
+        # elements are ordered with the index of the first group changing fastest
+        for i1 in 1:2, i2 in 1:3, j1 in 1:2, j2 in 1:3
+            i = i1 + 2 * (i2 - 1)
+            j = j1 + 2 * (j2 - 1)
+            k = group_product(z2, i1, j1) + 2 * (group_product(z3, i2, j2) - 1)
+            @test group_product(group, i, j) == k
+        end
+        @test group_order(directproduct(z2, z3, z2)) == 12
+        @test_throws MethodError directproduct()
+    end
 end

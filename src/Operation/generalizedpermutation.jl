@@ -48,13 +48,6 @@ struct GeneralizedPermutation{AngleScalar<:Union{<:Integer, <:Rational}}<:Abstra
             end
         end
         return new{A}(map, phase, order)
-        # if all(iszero, phase)
-        #     return new{T, Int}(map, phase, order)
-        # elseif all(x -> iszero(2*x), phase)
-        #     return new{T, Float64}(map, phase, order)
-        # else
-        #     return new{T, ComplexF64}(map, phase, order)
-        # end
     end
 
     function GeneralizedPermutation(perms; maxorder::Integer=2048)
@@ -146,7 +139,6 @@ function Base.isless(p1::GeneralizedPermutation, p2::GeneralizedPermutation)
     isless(p1.map,   p2.map)   && return true
     isless(p2.map,   p1.map)   && return false
     isless(p1.phase, p2.phase) && return true
-    # isless(p2.phase, p1.phase) && return false
     return false
 end
 
@@ -172,7 +164,6 @@ function (p::GeneralizedPermutation)(ia::Tuple{<:Integer, <:Number})
     i, a = ia
     return (p.map[i], p.phase[i](a))
 end
-
 
 
 function Base.Matrix{T}(gp::GeneralizedPermutation) where {T<:Number}

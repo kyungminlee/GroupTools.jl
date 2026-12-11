@@ -4,6 +4,21 @@ export ⋊, ⋉
 export ⋊ˢ, ⋉ˢ
 
 
+"""
+    SemidirectProductSymmetry{E, S1, S2}
+
+Semidirect product of two symmetries. Its elements are `normal[i] * rest[j]`, and its
+shape is `(length(normal), length(rest))`.
+
+    SemidirectProductSymmetry(normal::AbstractSymmetry, rest::AbstractSymmetry)
+
+Construct the semidirect product. Throws an `ArgumentError` if `normal` is not invariant
+under conjugation by the elements of `rest`.
+
+# Fields
+- `normal::S1`: normal subgroup
+- `rest::S2`
+"""
 struct SemidirectProductSymmetry{E<:AbstractSymmetryOperation, S1<:AbstractSymmetry, S2<:AbstractSymmetry}<:AbstractSymmetry{E}
     normal::S1
     rest::S2
@@ -24,10 +39,32 @@ struct SemidirectProductSymmetry{E<:AbstractSymmetryOperation, S1<:AbstractSymme
     end
 end
 
+"""
+    ⋊(normal::AbstractSymmetry, rest::AbstractSymmetry)
+
+Return the [`SemidirectProductSymmetry`](@ref) of `normal` and `rest`.
+"""
 ⋊(normal::AbstractSymmetry, rest::AbstractSymmetry) = SemidirectProductSymmetry(normal, rest)
+
+"""
+    ⋊ˢ(normal::AbstractSymmetry, rest::AbstractSymmetry)
+
+Return the [`SemidirectProductSymmetry`](@ref) of `normal` and `rest`. Same as [`⋊`](@ref).
+"""
 ⋊ˢ(normal::AbstractSymmetry, rest::AbstractSymmetry) = SemidirectProductSymmetry(normal, rest)
 
+"""
+    ⋉(rest::AbstractSymmetry, normal::AbstractSymmetry)
+
+Return the [`SemidirectProductSymmetry`](@ref) of `normal` and `rest`.
+"""
 ⋉(rest::AbstractSymmetry, normal::AbstractSymmetry) = SemidirectProductSymmetry(normal, rest)
+
+"""
+    ⋉ˢ(rest::AbstractSymmetry, normal::AbstractSymmetry)
+
+Return the [`SemidirectProductSymmetry`](@ref) of `normal` and `rest`. Same as [`⋉`](@ref).
+"""
 ⋉ˢ(rest::AbstractSymmetry, normal::AbstractSymmetry) = SemidirectProductSymmetry(normal, rest)
 
 # == BEGIN Iterator stuff ==
@@ -36,7 +73,7 @@ Base.valtype(::Type{SemidirectProductSymmetry{E, S1, S2}}) where {E, S1, S2} = E
 Base.valtype(::SemidirectProductSymmetry{E, S1, S2}) where {E, S1, S2} = E
 
 # iterate over elements
-Base.IteratorSize(::SemidirectProductSymmetry) = Base.HasShape{2}()
+Base.IteratorSize(::Type{<:SemidirectProductSymmetry}) = Base.HasShape{2}()
 Base.length(x::SemidirectProductSymmetry) = length(x.normal) * length(x.rest)
 Base.size(x::SemidirectProductSymmetry) = (length(x.normal), length(x.rest))
 Base.firstindex(::SemidirectProductSymmetry) = 1

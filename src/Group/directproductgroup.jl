@@ -1,6 +1,7 @@
 export directproduct
 
-function directproduct(groups::FiniteGroup...)
+function directproduct(group::FiniteGroup, rest::FiniteGroup...)
+    groups = (group, rest...)
     lengths = group_order.(groups) 
     indices = CartesianIndices(tuple([1:n for n in lengths]...))
     elements = reshape([index.I for index in indices], length(indices))

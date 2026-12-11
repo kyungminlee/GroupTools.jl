@@ -1,5 +1,20 @@
 export Phase
 
+"""
+    Phase{T<:Real} <: AbstractSymmetryOperation
+
+Phase factor ``e^{2 \\pi i f}`` as a symmetry operation, represented by the fraction
+``f`` reduced to ``0 \\le f < 1``. Product of two phases adds their fractions.
+
+    Phase(fraction::Real)
+    Phase{T}(fraction)
+
+Construct the phase factor with the given `fraction`. An integer `fraction` gives the
+identity.
+
+# Fields
+- `fraction::T`
+"""
 struct Phase{T<:Real} <: AbstractSymmetryOperation
     fraction::T
     Phase(::I) where {I<:Integer} = new{I}(zero(I))
@@ -24,21 +39,20 @@ Base.one(::Type{Phase{T}}) where {T} = Phase{T}(zero(T))
 Base.isone(p::Phase) = iszero(p.fraction)
 
 function Base.convert(::Type{Complex{R}}, phase::Phase) where {R<:AbstractFloat}
-    @warn "Conversion from Phase to Number type is deprecated" maxlog=1
+    Base.depwarn("Conversion from Phase to Number type is deprecated", :convert)
     r = cospi(2*phase.fraction)
     i = sinpi(2*phase.fraction)
     return Complex{R}(r, i)
-    #return convert(Complex{R}, cis(2*pi*phase.fraction))
 end
 
 function Base.convert(::Type{R}, phase::Phase) where {R<:AbstractFloat}
-    @warn "Conversion from Phase to Number type is deprecated" maxlog=1
+    Base.depwarn("Conversion from Phase to Number type is deprecated", :convert)
     iszero(mod(phase.fraction * 2, one(R))) || throw(InexactError(:convert, R, phase))
     return convert(R, cospi(2*phase.fraction))
 end
 
 function Base.convert(::Type{R}, phase::Phase{T}) where {R<:Integer, T}
-    @warn "Conversion from Phase to Number type is deprecated" maxlog=1
+    Base.depwarn("Conversion from Phase to Number type is deprecated", :convert)
     if iszero(phase.fraction)
         return one(R)
     elseif isone(phase.fraction * 2)
@@ -48,7 +62,7 @@ function Base.convert(::Type{R}, phase::Phase{T}) where {R<:Integer, T}
 end
 
 function Base.convert(::Type{Complex{R}}, phase::Phase{T}) where {R<:Integer, T}
-    @warn "Conversion from Phase to Number type is deprecated" maxlog=1
+    Base.depwarn("Conversion from Phase to Number type is deprecated", :convert)
     f4 = phase.fraction * 4
     if iszero(f4)
         return Complex{R}(one(R), zero(R))

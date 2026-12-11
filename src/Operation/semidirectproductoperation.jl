@@ -1,6 +1,17 @@
 export SemidirectProductOperation
 export isidentity
 
+"""
+    SemidirectProductOperation{A, B}
+
+Element `rest * normal` of a semidirect product, where `normal` belongs to the normal
+subgroup. The operation `rest` must be callable on `normal`, giving the conjugation
+`rest(normal) = rest * normal * rest⁻¹`, which must be of the same type as `normal`.
+
+# Fields
+- `rest::A`
+- `normal::B`: element of the normal subgroup
+"""
 struct SemidirectProductOperation{A<:AbstractSymmetryOperation, B<:AbstractSymmetryOperation}<:AbstractSymmetryOperation
     rest::A
     normal::B # element of normal subgroup
@@ -24,7 +35,7 @@ function Base.:(*)(x::S, y::S) where {S<:SemidirectProductOperation}
     return SemidirectProductOperation(rest, normal)
 end
 
-# product: R₁ N₁ ⋅ R₂ N₂ = R₁ R₂ (R₂⁻¹ N₂ R₂) N₂
+# product: R₁ N₁ ⋅ R₂ N₂ = R₁ R₂ (R₂⁻¹ N₁ R₂) N₂
 # inv: (R N)⁻¹ = N⁻¹ R⁻¹ = R⁻¹ (R N⁻¹ R⁻¹)
 function Base.inv(x::SemidirectProductOperation{A, B}) where {A, B}
     irest = inv(x.rest)

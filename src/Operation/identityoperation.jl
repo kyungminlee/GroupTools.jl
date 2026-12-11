@@ -2,11 +2,10 @@
 export IdentityOperation
 
 export apply_operation
-export domaintype
-export isidentity, istranslation, ispoint
+export isidentity
 
 """
-    IdentityOperation <: AbstractSymmetryOperation{S}
+    IdentityOperation <: AbstractSymmetryOperation
 
 Represents identity operation
 """
@@ -35,5 +34,13 @@ Check whether the argument is an identity. Always `true`.
 isidentity(arg::IdentityOperation) = true
 
 ## apply is about representation, not group. But identity is special.
+"""
+    apply_operation(op, target)
+
+Apply the symmetry operation `op` to `target`.
+
+This package defines it only for [`IdentityOperation`](@ref), which returns `target`
+unchanged. Packages that define how an operation acts on an object add their own methods.
+"""
 apply_operation(::IdentityOperation, tgt) = tgt
 (symop::IdentityOperation)(tgt) = tgt
