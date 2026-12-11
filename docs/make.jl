@@ -14,7 +14,9 @@ makedocs(
     ]
 )
 
-deploydocs(;
-    repo="github.com/kyungminlee/GroupTools.jl.git",
-    devbranch="main",
-)
+if !("local" in ARGS)
+    deploydocs(;
+        repo="github.com/kyungminlee/GroupTools.jl.git",
+        devbranch="main",
+    )
+end
