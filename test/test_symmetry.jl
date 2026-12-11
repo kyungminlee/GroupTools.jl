@@ -372,7 +372,7 @@ end # @testset "DirectProductSymmetry"
         sym_z2 = matrixsymmetry([ones(Int, (1,1)), -ones(Int, (1,1))])
 
         sym = sym_3m1 ×ˢ sym_z2
-        # @test size(sym) == (6, 2)
+        @test size(sym) == (6, 2)
         @test length(sym) == 12
 
         @test vcat(collect(sym_3m1)...) == MatrixOperation.([

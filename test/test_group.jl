@@ -196,15 +196,21 @@ using LinearAlgebra
         end
     end
 
-    # @testset "minimal_generating_set" begin
-    #     for i in 1:32
-    #         psym = PointSymmetryDatabase.get(i)
-    #         group = psym.group
-    #         mgs = minimal_generating_set(group)
-    #         @test length(mgs) <= length(psym.generators)
-    #         @test generate_subgroup(group, mgs) == BitSet(1:group_order(group))
-    #     end
-    # end
+    @testset "minimal_generating_set" begin
+        # m-3m, 6/mmm, 432 and 6
+        generators_list = [
+            [[0 -1 0; 1 0 0; 0 0 1], [0 0 1; 1 0 0; 0 1 0], [-1 0 0; 0 -1 0; 0 0 -1]],
+            [[1 -1 0; 1 0 0; 0 0 1], [0 1 0; 1 0 0; 0 0 1], [-1 0 0; 0 -1 0; 0 0 -1]],
+            [[0 -1 0; 1 0 0; 0 0 1], [0 0 1; 1 0 0; 0 1 0]],
+            [[1 -1 0; 1 0 0; 0 0 1]],
+        ]
+        for generators in generators_list
+            group = FiniteGroup(generate_multiplication_table(generate_group_elements(generators)))
+            mgs = minimal_generating_set(group)
+            @test length(mgs) <= length(generators)
+            @test generate_subgroup(group, mgs) == BitSet(1:group_order(group))
+        end
+    end
 
     @testset "group isomorphism" begin
         # 4
@@ -284,11 +290,16 @@ using LinearAlgebra
         @test isnothing(group_isomorphism(group1, group2))
     end
 
-    # @testset "group isomorphism 3" begin
-    #     tsym1 = TranslationSymmetry([3 0; 0 3])
-    #     tsym2 = TranslationSymmetry([3 1; 0 3])
-    #     @test isnothing(group_isomorphism(tsym1.group, tsym2.group))
-    # end
+    @testset "group isomorphism 3" begin
+        # Z₃ × Z₃ and Z₉ have the same order but are not isomorphic
+        make_group(generators, n) = FiniteGroup(generate_multiplication_table(
+            generate_group_elements(generators; product=(x, y) -> mod.(x .+ y, n));
+            product=(x, y) -> mod.(x .+ y, n)))
+        z3z3 = make_group([[1, 0], [0, 1]], 3)
+        z9 = make_group([1], 9)
+        @test group_order(z3z3) == group_order(z9) == 9
+        @test isnothing(group_isomorphism(z3z3, z9))
+    end
 
     @testset "group isomorphism (multiplication table)" begin
         # ϕ: group1 → group2 is an isomorphism

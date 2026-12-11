@@ -22,11 +22,7 @@ end
 
 Base.hash(x::P, h::UInt) where {P<:ProductOperation} = Base.hash(P, Base.hash(x.operations, h))
 
-# These two functions need to be custom-implemented
-# Base.:(*)(lhs::P, rhs::P) where {P<:ProductOperation} = ProductOperation(lhs.operations .* rhs.operations)
-# Base.inv(obj::ProductOperation) = ProductOperation(Base.inv.(obj.operations))
-
-# Base.:(^)(obj::ProductOperation, n::Integer) = ProductOperation(obj.operations.^n)
+# Concrete subtypes implement `*` and `inv`.
 Base.:(==)(lhs::P, rhs::P) where {P<:ProductOperation} = all(lhs.operations .== rhs.operations)
 
 function Base.isapprox(lhs::P, rhs::P; atol::Real=0, rtol::Real=Base.rtoldefault(Float64)) where {P<:ProductOperation}
