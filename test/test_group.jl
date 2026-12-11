@@ -290,8 +290,187 @@ using LinearAlgebra
     #     @test isnothing(group_isomorphism(tsym1.group, tsym2.group))
     # end
 
-    # TODO
-    # Are there two non-isomorphic groups with
-    # - Same conjugacy classes
-    # - Same period lengths
+    @testset "group isomorphism (multiplication table)" begin
+        # ϕ: group1 → group2 is an isomorphism
+        function isisomorphism(ϕ::AbstractVector{<:Integer}, group1::FiniteGroup, group2::FiniteGroup)
+            n = group_order(group1)
+            n == group_order(group2) || return false
+            sort(ϕ) == 1:n || return false
+            mtab1 = group_multiplication_table(group1)
+            mtab2 = group_multiplication_table(group2)
+            return all(ϕ[mtab1[x, y]] == mtab2[ϕ[x], ϕ[y]] for x in 1:n, y in 1:n)
+        end
+
+        # relabel the elements of group by the permutation p (p[1] == 1)
+        function relabel(group::FiniteGroup, p::AbstractVector{<:Integer})
+            n = group_order(group)
+            mtab1 = group_multiplication_table(group)
+            mtab2 = zeros(Int, (n, n))
+            for x in 1:n, y in 1:n
+                mtab2[p[x], p[y]] = p[mtab1[x, y]]
+            end
+            return FiniteGroup(mtab2)
+        end
+
+        make_group(generators; kwargs...) = FiniteGroup(
+            generate_multiplication_table(generate_group_elements(generators; kwargs...); kwargs...)
+        )
+
+        cyclic(n) = make_group([1]; product=(x, y) -> mod(x + y, n))
+        klein = make_group([[-1 0; 0 1], [1 0; 0 -1]])
+        dihedral6 = make_group([[0 -1; 1 -1], [0 1; 1 0]])
+        dihedral8 = make_group([[0 -1; 1 0], [1 0; 0 -1]])
+        quaternion = make_group([[im 0; 0 -im], [0 1; -1 0]])
+
+        @test group_order(klein) == 4
+        @test group_order(dihedral6) == 6
+        @test group_order(dihedral8) == 8
+        @test group_order(quaternion) == 8
+
+        named_groups = [
+            ("Z1", FiniteGroup(ones(Int, (1, 1)))), ("Z2", cyclic(2)), ("Z3", cyclic(3)), ("Z4", cyclic(4)),
+            ("Z6", cyclic(6)), ("Z8", cyclic(8)),
+            ("V4", klein), ("D6", dihedral6), ("D8", dihedral8), ("Q8", quaternion),
+        ]
+
+        @testset "identity map first" begin
+            for (name, group) in named_groups
+                @test group_isomorphism(group, group) == 1:group_order(group)
+            end
+        end
+
+        @testset "non-isomorphic" begin
+            for (name1, group1) in named_groups, (name2, group2) in named_groups
+                name1 == name2 && continue
+                @test isnothing(group_isomorphism(group1, group2))
+            end
+            @test isnothing(group_isomorphism(quaternion, dihedral8))
+            @test isnothing(group_isomorphism(dihedral8, quaternion))
+        end
+
+        @testset "relabelled copies" begin
+            for (name, group) in named_groups
+                n = group_order(group)
+                # a few fixed relabellings: reversal, rotation, and an interleaving
+                relabellings = [
+                    vcat([1], n:-1:2),
+                    vcat([1], circshift(2:n, 1)),
+                    vcat([1], [i for i in 2:n if iseven(i)], [i for i in 2:n if isodd(i)]),
+                ]
+                for p in relabellings
+                    group2 = relabel(group, p)
+                    ϕ = group_isomorphism(group, group2)
+                    @test !isnothing(ϕ)
+                    @test isisomorphism(ϕ, group, group2)
+                    ψ = group_isomorphism(group2, group)
+                    @test !isnothing(ψ)
+                    @test isisomorphism(ψ, group2, group)
+                end
+            end
+            let p = [1, 6, 3, 8, 2, 5, 7, 4]
+                group2 = relabel(dihedral8, p)
+                @test group2 != dihedral8
+                ϕ = group_isomorphism(dihedral8, group2)
+                @test !isnothing(ϕ)
+                @test isisomorphism(ϕ, dihedral8, group2)
+            end
+        end
+
+        @testset "all subgroups of the holohedral point groups" begin
+            # Every crystallographic point group is a subgroup of m-3m (order 48)
+            # or of 6/mmm (order 24).
+            cubic = make_group([[0 -1 0; 1 0 0; 0 0 1], [0 0 1; 1 0 0; 0 1 0], [-1 0 0; 0 -1 0; 0 0 -1]])
+            hexagonal = make_group([[1 -1 0; 1 0 0; 0 0 1], [0 1 0; 1 0 0; 0 0 1], [-1 0 0; 0 -1 0; 0 0 -1]])
+            @test group_order(cubic) == 48
+            @test group_order(hexagonal) == 24
+
+            function all_subgroups(group::FiniteGroup)
+                n = group_order(group)
+                subgroups = Set{Vector{Int}}([[1]])
+                frontier = [[1]]
+                while !isempty(frontier)
+                    next_frontier = Vector{Int}[]
+                    for h in frontier, g in 1:n
+                        g in h && continue
+                        h2 = sort(collect(generate_subgroup(group, vcat(h, g))))
+                        if !(h2 in subgroups)
+                            push!(subgroups, h2)
+                            push!(next_frontier, h2)
+                        end
+                    end
+                    frontier = next_frontier
+                end
+                return sort(collect(subgroups))
+            end
+
+            # the subgroup with elements `h` (sorted, h[1] == 1) as a group of its own
+            function subgroup_as_group(group::FiniteGroup, h::Vector{Int})
+                mtab = group_multiplication_table(group)
+                index = Dict(x => i for (i, x) in enumerate(h))
+                return FiniteGroup([index[mtab[x, y]] for x in h, y in h])
+            end
+
+            for (group, subgroup_count) in [(cubic, 98), (hexagonal, 54)]
+                n = group_order(group)
+                mtab = group_multiplication_table(group)
+                inverse = [findfirst(isequal(1), mtab[x, :]) for x in 1:n]
+                hs = all_subgroups(group)
+                @test length(hs) == subgroup_count
+                gs = [subgroup_as_group(group, h) for h in hs]
+
+                for (h, g1) in zip(hs, gs)
+                    m = group_order(g1)
+                    @test group_isomorphism(g1, g1) == 1:m
+                    # relabelled copy
+                    let g2 = relabel(g1, vcat([1], m:-1:2))
+                        ϕ = group_isomorphism(g1, g2)
+                        @test !isnothing(ϕ) && isisomorphism(ϕ, g1, g2)
+                    end
+                    # conjugate subgroups are isomorphic
+                    for x in 1:n
+                        h2 = sort([mtab[mtab[x, y], inverse[x]] for y in h])
+                        h2 == h && continue
+                        g2 = subgroup_as_group(group, h2)
+                        ϕ = group_isomorphism(g1, g2)
+                        @test !isnothing(ϕ) && isisomorphism(ϕ, g1, g2)
+                    end
+                end
+
+                # whatever is returned is an isomorphism, and existence is symmetric
+                for (i, g1) in enumerate(gs), (j, g2) in enumerate(gs)
+                    (i < j && group_order(g1) == group_order(g2)) || continue
+                    ϕ = group_isomorphism(g1, g2)
+                    ψ = group_isomorphism(g2, g1)
+                    @test isnothing(ϕ) == isnothing(ψ)
+                    @test isnothing(ϕ) || isisomorphism(ϕ, g1, g2)
+                    @test isnothing(ψ) || isisomorphism(ψ, g2, g1)
+                end
+            end
+        end
+
+        @testset "same periods and class sizes" begin
+            # Z4 ⋊ Z4 and Q8 × Z2 have the same element orders and the same
+            # conjugacy class sizes, but they are not isomorphic.
+            group1 = make_group(
+                [(1, 0), (0, 1)];
+                product=(x, y) -> (mod(x[1] + (iseven(x[2]) ? y[1] : -y[1]), 4), mod(x[2] + y[2], 4))
+            )
+            group2 = make_group(
+                [([im 0; 0 -im], 0), ([0 1; -1 0], 0), ([1 0; 0 1], 1)];
+                product=(x, y) -> (x[1] * y[1], mod(x[2] + y[2], 2))
+            )
+            @test group_order(group1) == 16
+            @test group_order(group2) == 16
+            @test sort(group1.period_lengths) == sort(group2.period_lengths)
+            @test sort(length.(group1.conjugacy_classes)) == sort(length.(group2.conjugacy_classes))
+            @test isnothing(group_isomorphism(group1, group2))
+            @test isnothing(group_isomorphism(group2, group1))
+            let p = vcat([1], 16:-1:2)
+                group1p = relabel(group1, p)
+                ϕ = group_isomorphism(group1, group1p)
+                @test !isnothing(ϕ)
+                @test isisomorphism(ϕ, group1, group1p)
+            end
+        end
+    end
 end

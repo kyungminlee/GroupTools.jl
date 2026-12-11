@@ -448,67 +448,105 @@ end
 """
     group_isomorphism(group1, group2)
 
-Find the isomorphism ϕ: G₁ → G₂. Return nothing if not isomorphic.
+Find an isomorphism ϕ: G₁ → G₂, and return it as a vector `ϕ` indexed by the
+elements of `group1` whose values are elements of `group2`, i.e. element `i` of
+`group1` maps to element `ϕ[i]` of `group2`, and
+
+    ϕ[group_product(group1, x, y)] == group_product(group2, ϕ[x], ϕ[y])
+
+for all `x`, `y`. Return `nothing` if the two groups are not isomorphic.
+
+If the identity map `i ↦ i` is an isomorphism (the two multiplication tables are
+equal), the identity map is returned.
 """
 function group_isomorphism(group1::FiniteGroup, group2::FiniteGroup)
     group_order(group1) != group_order(group2) && return nothing
     sort(group1.period_lengths) != sort(group2.period_lengths) && return nothing
     let cl1 = sort(length.(group1.conjugacy_classes)),
-        cl2 = sort(length.(group1.conjugacy_classes))
+        cl2 = sort(length.(group2.conjugacy_classes))
         cl1 != cl2 && return nothing
     end
     ord_group = group_order(group1)
+    mtab1 = group1.multiplication_table
+    mtab2 = group2.multiplication_table
+
+    # The identity map is preferred, so that labels are kept whenever possible.
+    mtab1 == mtab2 && return collect(1:ord_group)
 
     pl1_list = group1.period_lengths
     pl2_list = group2.period_lengths
-    cci1_list = zeros(Int, ord_group)
-
-    for (cc_index, cc) in enumerate(group1.conjugacy_classes), i in cc
-        cci1_list[i] = cc_index
+    ccsize1_list = zeros(Int, ord_group)
+    ccsize2_list = zeros(Int, ord_group)
+    for cc in group1.conjugacy_classes, i in cc
+        ccsize1_list[i] = length(cc)
+    end
+    for cc in group2.conjugacy_classes, j in cc
+        ccsize2_list[j] = length(cc)
     end
 
-    element_map = zeros(Int, ord_group)
-    class_map = zeros(Int, length(group1.conjugacy_classes))
+    # An isomorphism is fixed by the images of a generating set. Assign the
+    # images of the generators one at a time, and extend the map to the subgroup
+    # generated so far, by ϕ(x⋅g) = ϕ(x)⋅ϕ(g). The extension fails when it is
+    # not single-valued or not injective.
+    generators = minimal_generating_set(group1)
+    generator_images = zeros(Int, length(generators))
 
-    function suggest(i::Integer)
-        # @assert element_map[i] == 0
-        cci1 = cci1_list[i]
-        cc1 = group1.conjugacy_classes[cci1]
-        if class_map[cci1] != 0
-            return (j for j in group2.conjugacy_classes[class_map[cci1]]
-                    if !(j in element_map) && (pl2_list[j] == pl1_list[i]))
-        else
-            return (j for (icc2, cc2) in enumerate(group2.conjugacy_classes)
-                          if length(cc2) == length(cc1)
-                      for j in cc2
-                          if !(j in element_map) && (pl2_list[j] == pl1_list[i]))
+    function extend(element_map::Vector{Int}, n_generators::Integer)
+        new_map = copy(element_map)
+        used = falses(ord_group)
+        for j in new_map
+            j != 0 && (used[j] = true)
         end
-    end
-
-    function dfs(i::Integer)
-        i > ord_group && return true
-        element_map[i] != 0 && return dfs(i+1)
-        for j in suggest(i)
-            cset = class_map[cci1_list[i]] == 0
-            element_map[i] = j
-            class_map[cci1_list[i]] = conjugacy_class(group2, j)
-            if dfs(i+1)
-                return true
-            else
-                element_map[i] = 0
-                if cset
-                    class_map[cci1_list[i]] = 0
+        queue = Int[i for i in 1:ord_group if new_map[i] != 0]
+        queue_begin = 1
+        while queue_begin <= length(queue)
+            x = queue[queue_begin]
+            queue_begin += 1
+            for k in 1:n_generators
+                y1 = mtab1[x, generators[k]]
+                y2 = mtab2[new_map[x], generator_images[k]]
+                if new_map[y1] == 0
+                    used[y2] && return nothing
+                    new_map[y1] = y2
+                    used[y2] = true
+                    push!(queue, y1)
+                elseif new_map[y1] != y2
+                    return nothing
                 end
             end
         end
-        return false
+        return new_map
     end
 
-    if dfs(1)
-        return element_map
-    else
+    function dfs(element_map::Vector{Int}, n_generators::Integer)
+        if n_generators == length(generators)
+            any(iszero, element_map) && return nothing
+            for x in 1:ord_group, y in 1:ord_group
+                if element_map[mtab1[x, y]] != mtab2[element_map[x], element_map[y]]
+                    return nothing
+                end
+            end
+            return element_map
+        end
+        g = generators[n_generators + 1]
+        for h in 1:ord_group
+            pl2_list[h] != pl1_list[g] && continue
+            ccsize2_list[h] != ccsize1_list[g] && continue
+            h in element_map && continue
+            generator_images[n_generators + 1] = h
+            new_map = extend(element_map, n_generators + 1)
+            if !isnothing(new_map)
+                result = dfs(new_map, n_generators + 1)
+                !isnothing(result) && return result
+            end
+        end
+        generator_images[n_generators + 1] = 0
         return nothing
     end
+
+    element_map = zeros(Int, ord_group)
+    element_map[1] = 1
+    return dfs(element_map, 0)
 end
 
 
